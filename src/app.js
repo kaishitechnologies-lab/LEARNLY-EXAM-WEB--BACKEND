@@ -1,11 +1,22 @@
 const express = require("express");
+const helmet = require("helmet");
+const cors = require("cors");
 const notFound = require("./middleware/notFound");
 const errorHandler = require("./middleware/errorHandler");
 
 const app = express();
 
-// Middleware
-app.use(express.json());
+app.use(helmet());
+
+// CORS - allow only the frontend to call the API
+app.use(
+  cors({
+    origin: process.env.CLIENT_URL || "http://localhost:5173",
+    credentials: true, // allows cookies
+  })
+);
+
+app.use(express.json({ limit: "10kb" }));
 
 // Health check
 app.get('/', (req, res) => {
