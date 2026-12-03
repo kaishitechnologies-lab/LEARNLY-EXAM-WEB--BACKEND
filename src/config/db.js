@@ -7,7 +7,7 @@ mongoose.set("sanitizeFilter", true);
 
 async function connectDB() {
     if (!process.env.MONGO_URI) {
-        console.eroor("MONGO_URI is missing in .env");
+        console.error("MONGO_URI is missing in .env");
         process.exit(1);
     }
 
