@@ -17,7 +17,7 @@ const studentProfileSchema = new mongoose.Schema(
 const tutorProfileSchema = new mongoose.Schema(
     {
         title: { type: String, trim: true },
-        experienceYears: {  type: Number, min: 0 },
+        experienceYears: {  type: Number, min: 0, max: 50 },
         specialization: { type: String, trim: true },
         countries: { type: [String], default: [] },
         teachingLevels: {type: [String], default: [] },
@@ -64,6 +64,7 @@ const userSchema = new mongoose.Schema(
         bio: { type: String, trim: true, maxlength: 500 },
 
         isVerified: { type: Boolean, default: false },
+        termsAcceptedAt: { type: Date },
 
         // role selection
         studentProfile: { type: studentProfileSchema, default: undefined },
