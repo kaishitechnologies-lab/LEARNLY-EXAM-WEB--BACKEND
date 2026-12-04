@@ -42,7 +42,8 @@ const sendOTP = async (req, res, next) => {
             purpose: 'signup'
         });
 
-        const expiresAt = new Date(Date.now() + 10 * 60 * 1000);
+        // OTP expires after 5 minutes
+        const expiresAt = new Date(Date.now() + 5 * 60 * 1000);
 
         const otpRecord = await OtpCode.create({
             userId: user._id,
@@ -62,7 +63,7 @@ const sendOTP = async (req, res, next) => {
         res.status(200).json({
             success: true,
             message: 'OTP sent successfully',
-            expiresIn: 600
+            expiresIn: 300
         });
 
     } catch (error) {
@@ -192,7 +193,8 @@ const resendOTP = async (req, res, next) => {
             purpose: 'signup'
         });
 
-        const expiresAt = new Date(Date.now() + 10 * 60 * 1000);
+        // OTP expires after 5 minutes
+        const expiresAt = new Date(Date.now() + 5 * 60 * 1000);
 
         const otpRecord = await OtpCode.create({
             userId: user._id,
@@ -212,7 +214,7 @@ const resendOTP = async (req, res, next) => {
         res.status(200).json({
             success: true,
             message: 'OTP resent successfully',
-            expiresIn: 600
+            expiresIn: 300
         });
 
     } catch (error) {

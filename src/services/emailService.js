@@ -18,7 +18,7 @@ const sendOTPEmail = async (email, otp) => {
             <h2>Learnly Account Verification</h2>
             <p>Your OTP code is:</p>
             <h1>${otp}</h1>
-            <p>This OTP is valid for 5 minutes.</p>
+            <p>This OTP is valid for 10 minutes.</p>
             <p>Please do not share this code with anyone.</p>
         `
     };
