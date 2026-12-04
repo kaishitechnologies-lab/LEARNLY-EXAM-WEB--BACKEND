@@ -4,14 +4,14 @@ const nodemailer = require('nodemailer');
 const transporter = nodemailer.createTransport({
     service: 'gmail',
     auth: {
-        user: process.env.EMAIL_USER,
-        pass: process.env.EMAIL_PASS
+        user: process.env.GMAIL,
+        pass: process.env.GMAIL_APP_PASSWORD
     }
 });
 
 const sendOTPEmail = async (email, otp) => {
     const mailOptions = {
-        from: process.env.EMAIL_USER,
+        from: process.env.GMAIL,
         to: email,
         subject: 'Learnly - Account Verification OTP',
         html: `
