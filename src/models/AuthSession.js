@@ -9,7 +9,10 @@ const authSessionSchema = new mongoose.Schema(
     revoked: { type: Boolean, default: false },
     expiresAt: { type: Date, required: true },
   },
-  { timestamps: { createdAt: true, updatedAt: false } }
+  {
+    collection: 'authSessions',
+    timestamps: { createdAt: true, updatedAt: false },
+  }
 );
 
 authSessionSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 }); // TTL
