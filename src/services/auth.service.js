@@ -1,0 +1,50 @@
+const bcrypt = require("bcrypt");
+const User = require("../models/User");
+const AppError = require("../utils/AppError");
+
+const SALT_ROUNDS = 12;
+
+// Shared by student and tutor registration
+async function createUser({ fullName, email, password, avatar }, role, profile) {
+  
+    // Check for an existing account
+    const exists = await User.exists({ email });
+    if (exists) {
+        throw new AppError("An account with this email already exists", 409);
+    }
+
+    // Hash the password
+    const passwordHash = await bcrypt.hash(password, SALT_ROUNDS);
+
+    // Save the unverified user
+    const user = await User.create({
+        email,
+        username: email,
+        passwordHash,
+        role,
+        fullName,
+        avatar,
+        isVerified: false,
+        termsAcceptedAt: new Date(),
+        ...profile,
+    });
+
+    // TODO: OTP verification 
+    // await createAndSendOtp(user, "verify");
+
+    return user;
+}
+
+async function registerStudent(data) {
+    return createUser(data, "student", { studentProfile: {} });
+    
+}
+
+async function registerTutor(data) {
+    const { title, experienceYears, specialization, countries } = data;
+    return createUser(data, "tutor", {
+        tutorProfile: { title, experienceYears, specialization, countries },
+    });
+}
+
+module.exports = { registerStudent, registerTutor };
