@@ -4,7 +4,7 @@ const helmet = require("helmet");
 const cors = require("cors");
 const notFound = require("./middleware/notFound");
 const errorHandler = require("./middleware/errorHandler");
-const otpRoutes = require("./routes/otpRoutes");
+const otpRoutes = require("./routes/otp.routes");
 const authRoutes = require("./routes/auth.routes");
 
 const app = express();

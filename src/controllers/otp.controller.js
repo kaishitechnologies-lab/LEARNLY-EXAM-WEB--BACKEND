@@ -6,9 +6,9 @@ const {
     generateOTP,
     hashOTP,
     verifyOTP
-} = require('../services/otpService');
+} = require('../services/otp.service');
 
-const { sendOTPEmail } = require('../services/emailService');
+const { sendOTPEmail } = require('../services/email.service');
 
 // Generate OTP expiry date (5 minutes)
 const getOTPExpiry = () => {

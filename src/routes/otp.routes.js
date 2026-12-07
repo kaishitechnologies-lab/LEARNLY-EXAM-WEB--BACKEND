@@ -5,7 +5,7 @@ const {
     sendOTP,
     verifyOTPCode,
     resendOTP
-} = require('../controllers/otpController');
+} = require('../controllers/otp.controller');
 
 const router = express.Router();
 
