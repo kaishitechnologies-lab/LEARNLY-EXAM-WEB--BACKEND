@@ -23,6 +23,8 @@ app.get('/', (req, res) => {
   res.json({ success: true, message: 'Knowmili API is running!' });
 });
 
+app.use('/api/auth', require('./routes/login.routes')); // login 
+
 app.use(notFound);
 app.use(errorHandler);
 
