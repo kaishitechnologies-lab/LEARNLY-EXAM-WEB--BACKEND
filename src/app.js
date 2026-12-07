@@ -5,6 +5,7 @@ const cors = require("cors");
 const notFound = require("./middleware/notFound");
 const errorHandler = require("./middleware/errorHandler");
 const otpRoutes = require("./routes/otpRoutes");
+const authRoutes = require("./routes/auth.routes");
 
 const app = express();
 
@@ -26,6 +27,7 @@ app.get("/", (req, res) => {
   });
 });
 
+app.use("/api/auth", authRoutes);
 app.use("/api/otp", otpRoutes);
 
 app.use(notFound);
