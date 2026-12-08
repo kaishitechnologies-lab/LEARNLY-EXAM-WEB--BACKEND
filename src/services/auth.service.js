@@ -31,9 +31,18 @@ async function createUser({ fullName, email, password, avatar }, role, profile) 
         ...profile,
     });
 
-    // Send signup OTP to user's email
-    await createAndSendSignupOTP(user);
+    // Send signup OTP to user's email; roll back the user if it fails
+    try {
+        await createAndSendSignupOTP(user);
 
+    } catch (err) {
+        await User.deleteOne({ _id: user._id }).catch((cleanupErr) => 
+            console.error("Failed to roll back user after OTP error:", cleanupErr)
+        );
+        console.error("Signup OTP failed:", err);
+        throw new AppError("Couldn't send the verification email. Please try again.", 503);
+    }
+    
     return user;
 }
 
