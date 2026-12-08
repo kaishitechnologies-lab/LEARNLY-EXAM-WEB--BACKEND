@@ -1,6 +1,8 @@
+
 const bcrypt = require("bcrypt");
 const User = require("../models/User");
 const AppError = require("../utils/AppError");
+const { createAndSendSignupOTP } = require("./otp.service");
 
 const SALT_ROUNDS = 12;
 
@@ -29,8 +31,8 @@ async function createUser({ fullName, email, password, avatar }, role, profile) 
         ...profile,
     });
 
-    // TODO: OTP verification 
-    // await createAndSendOtp(user, "verify");
+    // Send signup OTP to user's email
+    await createAndSendSignupOTP(user);
 
     return user;
 }
