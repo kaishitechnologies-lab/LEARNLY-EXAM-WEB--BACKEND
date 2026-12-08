@@ -8,7 +8,7 @@ const SALT_ROUNDS = 12;
 
 // Shared by student and tutor registration
 async function createUser({ fullName, email, password, avatar }, role, profile) {
-  
+    console.log('data come from frontend', fullName, email, password, avatar, role, profile);
     // Check for an existing account
     const exists = await User.exists({ email });
     if (exists) {

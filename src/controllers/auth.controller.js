@@ -2,6 +2,7 @@ const authService = require("../services/auth.service");
 
 // POST /api/auth/register/student
 async function registerStudent(req, res) {
+    console.log('data come from frontend bla bla bla', req.body);
     const user = await authService.registerStudent(req.body);
 
     res.status(201).json({
