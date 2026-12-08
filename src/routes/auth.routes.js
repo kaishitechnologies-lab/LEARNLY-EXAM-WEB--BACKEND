@@ -1,7 +1,9 @@
+
 const express = require("express");
 const validate = require("../middleware/validate");
 const AppError = require("../utils/AppError");
 const authController = require("../controllers/auth.controller");
+const otpController = require("../controllers/otp.controller");
 const {
   registerStudentSchema,
   registerTutorSchema,
@@ -18,8 +20,8 @@ router.post("/register/student", validate(registerStudentSchema), authController
 router.post("/register/tutor", validate(registerTutorSchema), authController.registerTutor);
 
 // Placeholder
-router.post("/verify-email", notImplemented);
-router.post("/resend-otp", notImplemented);
+router.post("/verify-email", otpController.verifyOTPCode);
+router.post("/resend-otp", otpController.resendOTP);
 
 // Placeholder
 router.post("/login", notImplemented);
