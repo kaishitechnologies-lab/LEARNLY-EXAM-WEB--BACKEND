@@ -19,16 +19,16 @@ const notImplemented = (req, res, next) =>
 router.post("/register/student", validate(registerStudentSchema), authController.registerStudent);
 router.post("/register/tutor", validate(registerTutorSchema), authController.registerTutor);
 
-// Placeholder
+// OTP Verification
 router.post("/verify-email", otpController.verifyOTPCode);
 router.post("/resend-otp", otpController.resendOTP);
 
-// Placeholder
+// Placeholder - Login
 router.post("/login", notImplemented);
 router.post("/refresh", notImplemented);
 router.post("/logout", notImplemented);
 
-// Placeholder
+// Placeholder - Forgot Password
 router.post("/forgot-password", notImplemented);
 router.post("/reset-password", notImplemented);
 

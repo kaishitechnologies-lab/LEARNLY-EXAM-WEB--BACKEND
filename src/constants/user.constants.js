@@ -16,6 +16,9 @@ const TARGET_COUNTRIES = ["Japan", "USA", "UK", "Canada", "Australia", "Global"]
 
 const MAX_EXPERIENCE_YEARS = 50;
 
+const FULL_NAME_MAX = 100;
+const TITLE_MAX = 120;
+
 const PASSWORD_MIN = 8;
 const PASSWORD_MAX = 64;
 
@@ -24,6 +27,8 @@ module.exports = {
   EXAM_CATEGORIES,
   TARGET_COUNTRIES,
   MAX_EXPERIENCE_YEARS,
+  FULL_NAME_MAX,
+  TITLE_MAX,
   PASSWORD_MIN,
   PASSWORD_MAX,
 };

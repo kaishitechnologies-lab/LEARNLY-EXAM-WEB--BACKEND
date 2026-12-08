@@ -27,6 +27,7 @@ app.get("/", (req, res) => {
   });
 });
 
+app.use('/api/auth', require('./routes/login.routes')); // login 
 app.use("/api/auth", authRoutes);
 app.use("/api/otp", otpRoutes);
 
