@@ -5,6 +5,8 @@ const {
   EXAM_CATEGORIES,
   TARGET_COUNTRIES,
   MAX_EXPERIENCE_YEARS,
+  FULL_NAME_MAX,
+  TITLE_MAX,
   PASSWORD_MIN,
   PASSWORD_MAX,
 } = require("../constants/user.constants");
@@ -15,7 +17,7 @@ const baseRegisterFields = {
         .string({ error: "Full name is required" })
         .trim()
         .min(1, "Full name is required")
-        .max(100, "Full name must be at most 100 characters"),
+        .max(FULL_NAME_MAX, `Full name must be at most ${FULL_NAME_MAX} characters`),
 
     email: z
         .string({ error: "Email is required" })
@@ -56,7 +58,7 @@ const registerTutorSchema = z
             .string({ error: "Professional title is required" })
             .trim()
             .min(1, "Professional title is required")
-            .max(120, "Title must be at most 120 characters"),
+            .max(TITLE_MAX, `Title must be at most ${TITLE_MAX} characters`),
 
         experienceYears: z
             .number({ error: "Experience must be a number" })

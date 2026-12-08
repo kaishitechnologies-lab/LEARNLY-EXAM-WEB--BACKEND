@@ -28,7 +28,7 @@ router.post("/login", notImplemented);
 router.post("/refresh", notImplemented);
 router.post("/logout", notImplemented);
 
-// Placeholder - Fotgot Password
+// Placeholder - Forgot Password
 router.post("/forgot-password", notImplemented);
 router.post("/reset-password", notImplemented);
 
