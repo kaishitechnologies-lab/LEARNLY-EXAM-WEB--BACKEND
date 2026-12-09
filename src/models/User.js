@@ -1,4 +1,5 @@
 const mongoose = require("mongoose");
+const { MAX_EXPERIENCE_YEARS } = require("../constants/user.constants");
 
 // Embedded: studentProfile
 const studentProfileSchema = new mongoose.Schema(
@@ -17,7 +18,7 @@ const studentProfileSchema = new mongoose.Schema(
 const tutorProfileSchema = new mongoose.Schema(
     {
         title: { type: String, trim: true },
-        experienceYears: {  type: Number, min: 0, max: 50 },
+        experienceYears: { type: Number, min: 0, max: MAX_EXPERIENCE_YEARS },
         specialization: { type: String, trim: true },
         countries: { type: [String], default: [] },
         teachingLevels: {type: [String], default: [] },
