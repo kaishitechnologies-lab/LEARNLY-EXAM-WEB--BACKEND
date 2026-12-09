@@ -2,13 +2,16 @@ const rateLimit = require('express-rate-limit');
 const AppError = require('../utils/AppError');
 
 const loginRateLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,          // 15 minutes
-  limit: 5,                           // 5 failed attempts per IP per window
+  windowMs: 6 * 60 * 60 * 1000, // 6 hours
+  limit: 4,                      // 4 failed attempts
   standardHeaders: 'draft-7',
   legacyHeaders: false,
-  skipSuccessfulRequests: true,       // only failed logins (status 400 and above) count
+  skipSuccessfulRequests: true,
   handler: (req, res, next) =>
-    next(new AppError('Too many login attempts. Please try again in 15 minutes.', 429)),
+    next(new AppError(
+      'Too many login attempts. Please try again in 6 hours.',
+      429
+    )),
 });
 
 module.exports = { loginRateLimiter };
