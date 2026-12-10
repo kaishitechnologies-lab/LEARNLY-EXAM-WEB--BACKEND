@@ -1,8 +1,8 @@
-
 const express = require("express");
 const validate = require("../middleware/validate");
 const AppError = require("../utils/AppError");
 const authController = require("../controllers/auth.controller");
+const { registerRateLimiter } = require("../middleware/registerRateLimiter");
 const otpController = require("../controllers/otp.controller");
 const {
   registerStudentSchema,
@@ -16,8 +16,8 @@ const notImplemented = (req, res, next) =>
   next(new AppError(`Not implemented yet: ${req.method} ${req.originalUrl}`, 501));
 
 // Registration
-router.post("/register/student", validate(registerStudentSchema), authController.registerStudent);
-router.post("/register/tutor", validate(registerTutorSchema), authController.registerTutor);
+router.post("/register/student", registerRateLimiter, validate(registerStudentSchema), authController.registerStudent);
+router.post("/register/tutor", registerRateLimiter, validate(registerTutorSchema), authController.registerTutor);
 
 // OTP Verification
 router.post("/verify-email", otpController.verifyOTPCode);
