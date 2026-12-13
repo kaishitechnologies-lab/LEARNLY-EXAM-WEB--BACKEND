@@ -5,7 +5,8 @@ const authController = require("../controllers/auth.controller");
 const { registerRateLimiter } = require("../middleware/registerRateLimiter");
 const otpController = require("../controllers/otp.controller");
 const sessionController = require("../controllers/session.controller");
-const { refreshSchema } = require("../validators/session.validator");
+const { refreshSchema, logoutSchema } = require("../validators/session.validator");
+const authenticate = require("../middleware/authenticate");
 const {
   registerStudentSchema,
   registerTutorSchema,
@@ -28,7 +29,7 @@ router.post("/resend-otp", otpController.resendOTP);
 // Placeholder - Login
 router.post("/login", notImplemented);
 router.post("/refresh", validate(refreshSchema), sessionController.refresh);
-router.post("/logout", notImplemented);
+router.post("/logout", authenticate, validate(logoutSchema), sessionController.logout);
 
 // Placeholder - Forgot Password
 router.post("/forgot-password", notImplemented);

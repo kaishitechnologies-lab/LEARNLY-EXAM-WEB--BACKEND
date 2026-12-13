@@ -23,4 +23,22 @@ async function refresh(req, res) {
   });
 }
 
-module.exports = { refresh };
+// POST /api/auth/logout
+// Needs a valid access token (authenticate middleware sets req.user).
+// body { allDevices: true } logs the user out of every device.
+async function logout(req, res) {
+  if (req.body.allDevices) {
+    await sessionService.revokeAllSessions(req.user.id);
+  } else {
+    await sessionService.revokeSession(req.user.sessionId);
+  }
+
+  res.status(200).json({
+    success: true,
+    message: req.body.allDevices
+      ? "Logged out from all devices"
+      : "Logged out successfully",
+  });
+}
+
+module.exports = { refresh, logout };

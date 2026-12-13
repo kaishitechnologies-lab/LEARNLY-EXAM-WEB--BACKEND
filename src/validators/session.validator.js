@@ -10,4 +10,11 @@ const refreshSchema = z
   })
   .strict();
 
-module.exports = { refreshSchema };
+// POST /api/auth/logout  (body is optional)
+const logoutSchema = z
+  .object({
+    allDevices: z.boolean({ error: "allDevices must be true or false" }).default(false),
+  })
+  .strict();
+
+module.exports = { refreshSchema, logoutSchema };
