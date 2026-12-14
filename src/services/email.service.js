@@ -26,4 +26,21 @@ const sendOTPEmail = async (email, otp) => {
     await transporter.sendMail(mailOptions);
 };
 
-module.exports = { sendOTPEmail };
+const sendPasswordResetEmail = async (email, otp) => {
+    const mailOptions = {
+        from: process.env.GMAIL,
+        to: email,
+        subject: 'Learnly - Password Reset Code',
+        html: `
+            <h2>Learnly Password Reset</h2>
+            <p>We received a request to reset your password. Use the recovery code below:</p>
+            <h1>${otp}</h1>
+            <p>This code is valid for 10 minutes.</p>
+            <p>If you did not request a password reset, you can safely ignore this email.</p>
+        `
+    };
+
+    await transporter.sendMail(mailOptions);
+};
+
+module.exports = { sendOTPEmail, sendPasswordResetEmail };

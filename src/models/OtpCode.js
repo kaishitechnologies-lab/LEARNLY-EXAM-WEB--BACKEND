@@ -29,6 +29,12 @@ const otpCodeSchema = new mongoose.Schema(
         expiresAt: {
             type: Date,
             required: true
+        },
+
+        attempts: {
+            type: Number,
+            default: 0,
+            min: 0
         }
     },
     {
