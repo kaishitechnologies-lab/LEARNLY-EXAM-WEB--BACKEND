@@ -40,4 +40,5 @@ const createSession = async (user, req) => {
 module.exports = {
   hashToken, generateAccessToken, generateRefreshToken,
   verifyAccessToken, verifyRefreshToken, createSession,
+  REFRESH_MS,
 };
