@@ -1,4 +1,5 @@
 const mongoose = require("mongoose");
+const { OPTION_IDS } = require("../constants/question.constants");
 
 // Embedded: answer option
 const optionSchema = new mongoose.Schema(
@@ -6,6 +7,7 @@ const optionSchema = new mongoose.Schema(
         id: { 
             type: String, 
             required: [true, "Option id is required"],
+            enum: OPTION_IDS,
             trim: true,
         },
 
@@ -65,8 +67,8 @@ const questionSchema = new mongoose.Schema(
         options: {
             type: [optionSchema],
             validate: {
-                validator: (options) => options.length >= 2,
-                message: "At least 2 options are required",
+                validator: (options) => options.length === OPTION_IDS.length,
+                message: `Exactly ${OPTION_IDS.length} options are required`,
             },
         },
 
