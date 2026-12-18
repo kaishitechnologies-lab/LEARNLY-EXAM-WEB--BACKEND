@@ -75,6 +75,7 @@ const questionSchema = new mongoose.Schema(
         correctOptionId: {
             type: String,
             required: [true, "Correct option id is required"],
+            enum: OPTION_IDS,
             trim: true,
         },
 
