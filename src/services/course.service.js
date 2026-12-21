@@ -94,8 +94,7 @@ async function getAllCourses() {
 async function getCourseById(courseId) {
   const course = await Course.findById(courseId)
     .populate("tutorId", "fullName email")
-    .populate("examId")
-    .populate("paperIds");
+    .populate("examId");
 
   if (!course) {
     throw new AppError("Course not found", 404);
