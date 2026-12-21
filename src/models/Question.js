@@ -1,5 +1,5 @@
 const mongoose = require("mongoose");
-const { OPTION_IDS } = require("../constants/question.constants");
+const { OPTION_IDS, OPTIONS_MIN } = require("../constants/question.constants");
 
 // Embedded: answer option
 const optionSchema = new mongoose.Schema(
@@ -25,11 +25,13 @@ const exampleSchema = new mongoose.Schema(
     {
         japanese: {
             type: String,
+            required: [true, "Japanese example is required"],
             trim: true,
         },
 
         english: {
             type: String,
+            required: [true, "English example is required"],
             trim: true,
         },
     },
@@ -67,8 +69,8 @@ const questionSchema = new mongoose.Schema(
         options: {
             type: [optionSchema],
             validate: {
-                validator: (options) => options.length === OPTION_IDS.length,
-                message: `Exactly ${OPTION_IDS.length} options are required`,
+                validator: (options) => options.length >= OPTIONS_MIN && options.length <= OPTION_IDS.length,
+                message: `Between ${OPTIONS_MIN} and ${OPTION_IDS.length} options are required`,
             },
         },
 
@@ -79,8 +81,17 @@ const questionSchema = new mongoose.Schema(
             trim: true,
         },
 
-        explanation: { type: String, trim: true },
-        example: { type: exampleSchema },
+        explanation: { 
+            type: String,
+            required: [true, "Explanation is required"], 
+            trim: true 
+        },
+
+        example: { 
+            type: exampleSchema,
+            required: [true, "Example is required"], 
+        },
+
         audioUrl: { type: String, trim: true },
         transcript: { type: String, trim: true },
     },

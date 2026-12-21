@@ -3,6 +3,7 @@ const { z } = require("zod");
 const {
     OPTION_IDS,
     OPTION_TEXT_MAX,
+    OPTIONS_MIN,
     PROMPT_MAX,
     SENTENCE_MAX,
     EXPLANATION_MAX,
@@ -32,9 +33,17 @@ const optionSchema = z
 // Examples
 const exampleSchema = z
     .object({
-        japanese: z.string().trim().max(EXAMPLE_TEXT_MAX, `Example (Japanese) must be at most ${EXAMPLE_TEXT_MAX} characters`).optional(),
-        english: z.string().trim().max(EXAMPLE_TEXT_MAX, `Example (English) must be at most ${EXAMPLE_TEXT_MAX} characters`).optional(),
-    })
+        japanese: z
+            .string({ error: "Japanese example is required" })
+            .trim()
+            .min(1, "Japanese example is required")
+            .max(EXAMPLE_TEXT_MAX, `Example (Japanese) must be at most ${EXAMPLE_TEXT_MAX} characters`),
+        english: z
+            .string({ error: "English example is required" })
+            .trim()
+            .min(1, "English example is required")
+            .max(EXAMPLE_TEXT_MAX, `Example (English) must be at most ${EXAMPLE_TEXT_MAX} characters`),
+    }, { error: (issue) => (issue.input === undefined ? "Example is required" : undefined) })
     .strict();
 
 const questionFields = z.object({
@@ -52,19 +61,20 @@ const questionFields = z.object({
 
     options: z
         .array(optionSchema, { error: "Options are required" })
-        .length(OPTION_IDS.length, `Exactly ${OPTION_IDS.length} options are required`),
+        .min(OPTIONS_MIN, `At least ${OPTIONS_MIN} options are required`)
+        .max(OPTION_IDS.length, `At most ${OPTION_IDS.length} options are allowed`),
 
     correctOptionId: z.enum(OPTION_IDS, {
         error: `Correct option must be one of ${OPTION_IDS.join(", ")}`,
     }),
 
     explanation: z
-        .string()
+        .string({ error: "Explanation is required" })
         .trim()
-        .max(EXPLANATION_MAX, `Explanation must be at most ${EXPLANATION_MAX} characters`)
-        .optional(),
+        .min(1, "Explanation is required")
+        .max(EXPLANATION_MAX, `Explanation must be at most ${EXPLANATION_MAX} characters`),
 
-    example: exampleSchema.optional(),
+    example: exampleSchema,
 
     audioUrl: z.union([z.url("Enter a valid audio URL"), z.literal("")]).optional(),
 

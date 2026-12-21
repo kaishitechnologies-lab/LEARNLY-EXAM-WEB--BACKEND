@@ -1,6 +1,7 @@
 // Answer options
 const OPTION_IDS = ["A", "B", "C", "D"];
 const OPTION_TEXT_MAX = 500;
+const OPTIONS_MIN = 2;
 
 // Question text
 const PROMPT_MAX = 1000;
@@ -15,6 +16,7 @@ const BULK_QUESTIONS_MAX = 100;
 module.exports = {
     OPTION_IDS,
     OPTION_TEXT_MAX,
+    OPTIONS_MIN,
     PROMPT_MAX,
     SENTENCE_MAX,
     EXPLANATION_MAX,
