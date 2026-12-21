@@ -1,7 +1,23 @@
 const Course = require("../models/Course");
 const User = require("../models/User");
+const Exam = require("../models/Exam");
 const AppError = require("../utils/AppError");
+// Validate Exam and Course Level
+async function validateExamAndLevel(examId, level) {
+  const exam = await Exam.findById(examId);
 
+  if (!exam) {
+    throw new AppError("Exam not found", 404);
+  }
+
+  if (!exam.levels.includes(level)) {
+    throw new AppError("Invalid course level for this exam", 400);
+  }
+
+  return exam;
+}
+
+// Create Course
 async function createCourse(data, tutorId) {
   const tutor = await User.findOne({
     _id: tutorId,
@@ -12,6 +28,8 @@ async function createCourse(data, tutorId) {
     throw new AppError("Tutor not found", 404);
   }
 
+  await validateExamAndLevel(data.examId, data.level);
+
   const course = await Course.create({
     tutorId,
     examId: data.examId,
@@ -21,6 +39,8 @@ async function createCourse(data, tutorId) {
 
   return course;
 }
+
+// Update Course
 async function updateCourse(courseId, tutorId, data) {
   const course = await Course.findById(courseId);
 
@@ -32,12 +52,18 @@ async function updateCourse(courseId, tutorId, data) {
     throw new AppError("You are not allowed to update this course", 403);
   }
 
+  if (data.level !== undefined) {
+    await validateExamAndLevel(course.examId, data.level);
+  }
+
   Object.assign(course, data);
 
   await course.save();
 
   return course;
 }
+
+// Delete Course
 async function deleteCourse(courseId, tutorId) {
   const course = await Course.findById(courseId);
 
@@ -53,6 +79,8 @@ async function deleteCourse(courseId, tutorId) {
 
   return { message: "Course deleted successfully" };
 }
+
+// Get All Courses
 async function getAllCourses() {
   const courses = await Course.find()
     .populate("tutorId", "fullName email")
@@ -61,6 +89,8 @@ async function getAllCourses() {
 
   return courses;
 }
+
+// Get Course By ID
 async function getCourseById(courseId) {
   const course = await Course.findById(courseId)
     .populate("tutorId", "fullName email")
@@ -73,6 +103,8 @@ async function getCourseById(courseId) {
 
   return course;
 }
+
+// Get Courses By Tutor
 async function getCoursesByTutor(tutorId) {
   const courses = await Course.find({ tutorId })
     .populate("tutorId", "fullName email")
@@ -80,11 +112,12 @@ async function getCoursesByTutor(tutorId) {
 
   return courses;
 }
-module.exports = {
-  createCourse,
-  updateCourse,
-  deleteCourse,
-  getAllCourses,
-  getCourseById,
-  getCoursesByTutor,
-};
+
+module.exports = {createCourse,updateCourse, deleteCourse,getAllCourses, getCourseById, getCoursesByTutor};
+  
+  
+ 
+  
+ 
+ 
+
