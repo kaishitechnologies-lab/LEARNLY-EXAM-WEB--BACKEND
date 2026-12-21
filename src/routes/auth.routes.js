@@ -36,7 +36,6 @@ router.post("/verify-email", otpController.verifyOTPCode);
 router.post("/resend-otp", otpController.resendOTP);
 
 // Placeholder - Login
-router.post("/login", notImplemented);
 router.post("/refresh", validate(refreshSchema), sessionController.refresh);
 router.post("/logout", authenticate, validate(logoutSchema), sessionController.logout);
 
