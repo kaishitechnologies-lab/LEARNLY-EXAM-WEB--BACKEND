@@ -6,6 +6,7 @@ const errorHandler = require("./middleware/errorHandler");
 const otpRoutes = require("./routes/otp.routes");
 const authRoutes = require("./routes/auth.routes");
 const courseRoutes = require("./routes/course.routes");
+const questionRoutes = require("./routes/question.routes");
 
 const app = express();
 
@@ -31,7 +32,11 @@ app.use('/api/auth', require('./routes/login.routes')); // login
 app.use("/api/auth", authRoutes);
 app.use("/api/otp", otpRoutes);
 app.use("/api/courses", courseRoutes);
+app.use("/api", questionRoutes);
 
+app.use('/api/countries', require('./routes/country.routes'));
+app.use('/api/categories', require('./routes/category.routes'));
+app.use('/api/exams', require('./routes/exam.routes'));
 app.use(notFound);
 app.use(errorHandler);
 
