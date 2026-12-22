@@ -2,6 +2,7 @@ const Course = require("../models/Course");
 const User = require("../models/User");
 const Exam = require("../models/Exam");
 const AppError = require("../utils/AppError");
+require("../models/Paper");
 // Validate Exam and Course Level
 async function validateExamAndLevel(examId, level) {
   const exam = await Exam.findById(examId);
@@ -94,7 +95,8 @@ async function getAllCourses() {
 async function getCourseById(courseId) {
   const course = await Course.findById(courseId)
     .populate("tutorId", "fullName email")
-    .populate("examId");
+    .populate("examId")
+    .populate("paperIds");
 
   if (!course) {
     throw new AppError("Course not found", 404);
