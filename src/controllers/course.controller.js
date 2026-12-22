@@ -1,0 +1,82 @@
+const courseService = require("../services/course.service");
+// POST /api/courses
+async function createCourse(req, res) {
+  const course = await courseService.createCourse(
+    req.body,
+    req.user.id
+  );
+ res.status(201).json({
+    success: true,
+    message: "Course created successfully",
+    data: { course },
+  });
+}
+
+// PUT /api/courses/:id
+async function updateCourse(req, res) {
+  const course = await courseService.updateCourse(
+    req.params.id,
+    req.user.id,
+    req.body
+  );
+
+  res.status(200).json({
+    success: true,
+    message: "Course updated successfully",
+    data: { course },
+  });
+}
+
+// DELETE /api/courses/:id
+async function deleteCourse(req, res) {
+  const result = await courseService.deleteCourse(
+    req.params.id,
+    req.user.id
+  );
+
+  res.status(200).json({
+    success: true,
+    message: result.message,
+  });
+}
+
+// GET /api/courses
+async function getAllCourses(req, res) {
+  const courses = await courseService.getAllCourses();
+
+  res.status(200).json({
+    success: true,
+    data: { courses },
+  });
+}
+
+// GET /api/courses/:id
+async function getCourseById(req, res) {
+  const course = await courseService.getCourseById(req.params.id);
+
+  res.status(200).json({
+    success: true,
+    data: { course },
+  });
+}
+
+// GET /api/courses/tutor/:tutorId
+async function getCoursesByTutor(req, res) {
+  const courses = await courseService.getCoursesByTutor(
+    req.params.tutorId
+  );
+
+  res.status(200).json({
+    success: true,
+    data: { courses },
+  });
+}
+
+module.exports = {createCourse,updateCourse,deleteCourse,getAllCourses, getCourseById,getCoursesByTutor};
+  
+  
+ 
+  
+ 
+  
+
