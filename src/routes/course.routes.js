@@ -9,6 +9,8 @@ const {
   updateCourseSchema,
   courseIdSchema,
   courseQuerySchema,
+  addPaperToCourseSchema,
+  removePaperFromCourseSchema,
 } = require("../validators/course.validator");
 
 const router = express.Router();
@@ -41,6 +43,15 @@ router.post(
   validate(createCourseSchema),
   courseController.createCourse
 );
+// Tutor only - Add Paper to Course
+router.post(
+  "/:id/papers",
+  authenticate,
+  authorize("tutor"),
+  validate(courseIdSchema, "params"),
+  validate(addPaperToCourseSchema),
+  courseController.addPaperToCourse
+);
 
 // Tutor only - Update course
 router.put(
@@ -51,7 +62,14 @@ router.put(
   validate(updateCourseSchema),
   courseController.updateCourse
 );
-
+// Tutor only - Remove Paper from Course
+router.delete(
+  "/:id/papers/:paperId",
+  authenticate,
+  authorize("tutor"),
+  validate(removePaperFromCourseSchema, "params"),
+  courseController.removePaperFromCourse
+);
 // Tutor only - Delete course
 router.delete(
   "/:id",

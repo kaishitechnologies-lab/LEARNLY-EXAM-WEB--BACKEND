@@ -2,7 +2,7 @@ const Course = require("../models/Course");
 const User = require("../models/User");
 const Exam = require("../models/Exam");
 const AppError = require("../utils/AppError");
-require("../models/Paper");
+const Paper = require("../models/Paper");
 // Validate Exam and Course Level
 async function validateExamAndLevel(examId, level) {
   const exam = await Exam.findById(examId);
@@ -113,8 +113,74 @@ async function getCoursesByTutor(tutorId) {
 
   return courses;
 }
+// Add Paper to Course
+async function addPaperToCourse(courseId, tutorId, paperId) {
+  const course = await Course.findById(courseId);
 
-module.exports = {createCourse,updateCourse, deleteCourse,getAllCourses, getCourseById, getCoursesByTutor};
+  if (!course) {
+    throw new AppError("Course not found", 404);
+  }
+
+  if (course.tutorId.toString() !== tutorId.toString()) {
+    throw new AppError("You are not allowed to manage this course", 403);
+  }
+
+  const paper = await Paper.findById(paperId);
+
+  if (!paper) {
+    throw new AppError("Paper not found", 404);
+  }
+
+  if (paper.tutorId.toString() !== tutorId.toString()) {
+    throw new AppError("You can only add your own papers", 403);
+  }
+
+  if (paper.examId.toString() !== course.examId.toString()) {
+    throw new AppError("Paper and course must belong to the same exam", 400);
+  }
+
+  const alreadyExists = course.paperIds.some(
+  (id) => id.toString() === paper._id.toString()
+);
+
+  if (alreadyExists) {
+    throw new AppError("Paper already added to this course", 409);
+  }
+
+  course.paperIds.push(paperId);
+
+  await course.save();
+
+  return course;
+}
+// Remove Paper from Course
+async function removePaperFromCourse(courseId, tutorId, paperId) {
+  const course = await Course.findById(courseId);
+
+  if (!course) {
+    throw new AppError("Course not found", 404);
+  }
+
+  if (course.tutorId.toString() !== tutorId.toString()) {
+    throw new AppError("You are not allowed to manage this course", 403);
+  }
+
+  const paperIndex = course.paperIds.findIndex(
+    (id) => id.toString() === paperId
+  );
+
+  if (paperIndex === -1) {
+    throw new AppError("Paper is not assigned to this course", 404);
+  }
+
+  course.paperIds.splice(paperIndex, 1);
+
+  await course.save();
+
+  return course;
+}
+
+module.exports = {createCourse,updateCourse, deleteCourse,getAllCourses, getCourseById, getCoursesByTutor, addPaperToCourse,removePaperFromCourse};
   
   
  

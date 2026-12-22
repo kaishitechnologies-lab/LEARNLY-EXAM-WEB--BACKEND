@@ -28,7 +28,15 @@ const updateCourseSchema = z
 const courseIdSchema = z.object({
   id: objectIdSchema,
 });
-
+// Add Paper to Course
+const addPaperToCourseSchema = z.object({
+  paperId: objectIdSchema,
+});
+// Remove Paper from Course
+const removePaperFromCourseSchema = z.object({
+  id: objectIdSchema,
+  paperId: objectIdSchema,
+});
 // Course list query
 const courseQuerySchema = z.object({
   level: z.string().trim().optional(),
@@ -43,4 +51,6 @@ module.exports = {
   updateCourseSchema,
   courseIdSchema,
   courseQuerySchema,
+  addPaperToCourseSchema,
+  removePaperFromCourseSchema,
 };
