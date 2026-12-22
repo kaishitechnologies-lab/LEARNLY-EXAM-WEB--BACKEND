@@ -1,5 +1,26 @@
 const Question = require("../models/Question");
+const Paper = require("../models/Paper");
 const AppError = require("../utils/AppError");
+
+async function findOwnPaper(paperId, tutorId) {
+    const paper = await Paper.findById(paperId);
+
+    if (!paper) {
+        throw new AppError("Paper not found", 404);
+    }
+
+    if (paper.tutorId.toString() !== tutorId) {
+        throw new AppError("You can only manage questions in your own papers", 403);
+    }
+
+    return paper;
+}
+
+async function updateTotalQuestions(paperId) {
+    const totalQuestions = await Question.countDocuments({ paperId });
+
+    await Paper.updateOne({ _id: paperId }, { totalQuestions });
+}
 
 async function findOwnQuestion(questionId, tutorId) {
     const question = await Question.findById(questionId);
@@ -16,20 +37,20 @@ async function findOwnQuestion(questionId, tutorId) {
 }
 
 async function createQuestion(paperId, tutorId, data) {
-    // should check the paper exists and belongs to this tutor - paper modal is needed 
+    await findOwnPaper(paperId, tutorId);
 
     const question = await Question.create({ ...data, paperId, tutorId });
 
-    // should update totalquestions of paper helper
+    await updateTotalQuestions(paperId);
 
     return question;
 }
 
 async function getQuestionsByPaper(paperId, tutorId) {
-    // should add the student view (published papers only, answers hidden)
-    // paper modal is needed 
+    await findOwnPaper(paperId, tutorId);
 
     return Question.find({ paperId, tutorId }).sort({ _id: 1 });
+    // should add the student view (published papers only, answers hidden)
 }
 
 async function updateQuestion(questionId, tutorId, data) {
@@ -53,7 +74,7 @@ async function deleteQuestion(questionId, tutorId) {
 
     await question.deleteOne();
 
-    // should update totalquestions of paper helper
+    await updateTotalQuestions(question.paperId);
 }
 
 module.exports = {
