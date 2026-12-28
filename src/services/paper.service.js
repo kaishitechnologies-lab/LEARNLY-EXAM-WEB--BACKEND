@@ -322,21 +322,19 @@ async function deletePaper(paperId, tutorId) {
   await Paper.deleteOne({ _id: paper._id });
 }
 
-/**
- * @param {string} tutorId
- * @param {object} [filters] 
- * @returns {Promise<{ papers: object[], pagination: object }>}
- */
-async function getTutorPapers(tutorId, filters = {}) {
-  const query = { tutorId };
+function buildPaperFilterQuery(filters = {}, baseQuery = {}) {
+  const query = {};
   if (filters.examId) query.examId = filters.examId;
-  if (filters.level) query.level = filters.level;
-  if (filters.section) query.section = String(filters.section).toLowerCase();
+  if (filters.level) query.level = String(filters.level).trim();
+  if (filters.section) query.section = String(filters.section).trim().toLowerCase();
   if (filters.difficulty) query.difficulty = filters.difficulty;
   if (filters.status) query.status = filters.status;
+  return { ...query, ...baseQuery };
+}
 
-  const page = Math.max(Number(filters.page) || 1, 1);
-  const limit = Math.min(Math.max(Number(filters.limit) || 20, 1), 100);
+async function listPapers(query, { page: rawPage, limit: rawLimit } = {}) {
+  const page = Math.max(Number(rawPage) || 1, 1);
+  const limit = Math.min(Math.max(Number(rawLimit) || 20, 1), 100);
 
   const [papers, total] = await Promise.all([
     Paper.find(query)
@@ -353,6 +351,97 @@ async function getTutorPapers(tutorId, filters = {}) {
   };
 }
 
+/**
+ * @param {string} tutorId
+ * @param {object} [filters] 
+ * @returns {Promise<{ papers: object[], pagination: object }>}
+ */
+async function getTutorPapers(tutorId, filters = {}) {
+  const query = buildPaperFilterQuery(filters, { tutorId });
+  return listPapers(query, filters);
+}
+
+/**
+ * Publishes a paper- status-> Published
+ * Blocks publishing with zero questions
+ *
+ * @param {string} paperId
+ * @param {string} tutorId
+ * @returns {Promise<import("mongoose").Document>}
+ */
+async function publishPaper(paperId, tutorId) {
+  const paper = await getOwnedPaper(paperId, tutorId);
+
+  if (paper.status === "Published") {
+    return paper;
+  }
+
+  const questionCount =
+    paper.totalQuestions > 0 ? paper.totalQuestions : await countPaperQuestions(paper._id);
+  if (questionCount === 0) {
+    throw new AppError("Add at least one question before publishing", 400);
+  }
+
+  paper.status = "Published";
+  await paper.save();
+  return paper;
+}
+
+/**
+ * Unpublishes a paper owned by the tutor back to "Draft".
+ *
+ * @param {string} paperId
+ * @param {string} tutorId
+ * @returns {Promise<import("mongoose").Document>}
+ */
+async function unpublishPaper(paperId, tutorId) {
+  const paper = await getOwnedPaper(paperId, tutorId);
+
+  if (paper.status === "Draft") {
+    return paper;
+  }
+
+  paper.status = "Draft";
+  await paper.save();
+  return paper;
+}
+
+/**
+ * Lists published papers 
+ * @param {object} [filters] 
+ * @returns {Promise<{ papers: object[], pagination: object }>}
+ */
+async function getPublishedPapers(filters = {}) {
+  const query = buildPaperFilterQuery(filters, { status: "Published" });
+  return listPapers(query, filters);
+}
+
+/**
+ * Fetches papers 
+ * @param {string} paperId
+ * @param {object|null} [requester] 
+ * @returns {Promise<object>}
+ */
+async function getPaperById(paperId, requester = null) {
+  if (!mongoose.Types.ObjectId.isValid(paperId)) {
+    throw new AppError("Invalid paper ID", 400);
+  }
+
+  const paper = await Paper.findById(paperId).lean();
+  if (!paper) {
+    throw new AppError("Paper not found", 404);
+  }
+
+  if (paper.status !== "Published") {
+    const isOwner = requester?.id && String(requester.id) === String(paper.tutorId);
+    if (!isOwner) {
+      throw new AppError("Paper not found", 404);
+    }
+  }
+
+  return paper;
+}
+
 module.exports = {
   generatePaperCode,
   createPaperWithUniqueCode,
@@ -362,4 +451,8 @@ module.exports = {
   updatePaper,
   deletePaper,
   getTutorPapers,
+  publishPaper,
+  unpublishPaper,
+  getPublishedPapers,
+  getPaperById,
 };
