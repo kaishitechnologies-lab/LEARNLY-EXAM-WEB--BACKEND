@@ -20,7 +20,7 @@ async function getQuestionsByPaper(req, res) {
     const { paperId } = req.validated.params;
 
     const questions = req.user.role === "student"
-        ? await questionService.getQuestionForStudent(paperId)
+        ? await questionService.getQuestionsForStudent(paperId)
         : await questionService.getQuestionsByPaper(paperId, req.user.id);
 
     res.status(200).json({
