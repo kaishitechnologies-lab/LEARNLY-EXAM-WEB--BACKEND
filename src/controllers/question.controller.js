@@ -17,10 +17,11 @@ async function createQuestion(req, res) {
 
 // get all questions - GET /api/papers/:paperId/questions
 async function getQuestionsByPaper(req, res) {
-    const questions = await questionService.getQuestionsByPaper(
-        req.validated.params.paperId,
-        req.user.id
-    );
+    const { paperId } = req.validated.params;
+
+    const questions = req.user.role === "student"
+        ? await questionService.getQuestionsForStudent(paperId)
+        : await questionService.getQuestionsByPaper(paperId, req.user.id);
 
     res.status(200).json({
         success: true,

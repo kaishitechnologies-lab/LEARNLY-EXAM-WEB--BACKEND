@@ -13,6 +13,9 @@ const TRANSCRIPT_MAX = 5000;
 // Bulk creation
 const BULK_QUESTIONS_MAX = 100;
 
+// Fields hidden from students
+const STUDENT_HIDDEN_FIELDS = "-correctOptionId -explanation -example -tutorId";
+
 module.exports = {
     OPTION_IDS,
     OPTION_TEXT_MAX,
@@ -23,4 +26,5 @@ module.exports = {
     EXAMPLE_TEXT_MAX,
     TRANSCRIPT_MAX,
     BULK_QUESTIONS_MAX,
+    STUDENT_HIDDEN_FIELDS,
 };

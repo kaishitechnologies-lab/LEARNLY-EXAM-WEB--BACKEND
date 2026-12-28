@@ -25,7 +25,7 @@ router.post(
 router.get(
     "/papers/:paperId/questions",
     authenticate,
-    authorize("tutor"),
+    authorize("tutor", "student"),
     validate(paperIdParamsSchema, "params"),
     questionController.getQuestionsByPaper
 );

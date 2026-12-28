@@ -2,6 +2,15 @@ const Course = require("../models/Course");
 const User = require("../models/User");
 const Exam = require("../models/Exam");
 const AppError = require("../utils/AppError");
+const Paper = require("../models/Paper");
+
+const {
+  buildSearchFilter,
+  buildFilter,
+  buildPagination,
+  buildPaginationResult,
+} = require("../utils/query.helper");
+
 // Validate Exam and Course Level
 async function validateExamAndLevel(examId, level) {
   const exam = await Exam.findById(examId);
@@ -80,21 +89,55 @@ async function deleteCourse(courseId, tutorId) {
   return { message: "Course deleted successfully" };
 }
 
-// Get All Courses
-async function getAllCourses() {
-  const courses = await Course.find()
+// Get All Courses with Search, Filter and Pagination
+async function getAllCourses(query = {}) {
+  const {
+    search,
+    level,
+    examId,
+    page = 1,
+    limit = 10,
+  } = query;
+
+  // Build filter conditions
+  const filter = {
+    ...buildFilter({ level, examId }, ["level", "examId"]),
+    ...buildSearchFilter(search, ["title"]),
+  };
+
+  // Build pagination values
+  const pagination = buildPagination(page, limit);
+
+  // Get total matching courses
+  const totalItems = await Course.countDocuments(filter);
+
+  // Get courses with pagination
+  const courses = await Course.find(filter)
     .populate("tutorId", "fullName email")
     .populate("examId")
-    .sort({ createdAt: -1 });
+    .sort({ createdAt: -1 })
+    .skip(pagination.skip)
+    .limit(pagination.limit);
 
-  return courses;
+  // Build pagination metadata
+  const paginationResult = buildPaginationResult(
+    totalItems,
+    pagination.page,
+    pagination.limit
+  );
+
+  return {
+    courses,
+    pagination: paginationResult,
+  };
 }
 
 // Get Course By ID
 async function getCourseById(courseId) {
   const course = await Course.findById(courseId)
     .populate("tutorId", "fullName email")
-    .populate("examId");
+    .populate("examId")
+    .populate("paperIds");
 
   if (!course) {
     throw new AppError("Course not found", 404);
@@ -103,16 +146,117 @@ async function getCourseById(courseId) {
   return course;
 }
 
-// Get Courses By Tutor
-async function getCoursesByTutor(tutorId) {
-  const courses = await Course.find({ tutorId })
-    .populate("tutorId", "fullName email")
-    .sort({ createdAt: -1 });
+// Get Courses By Tutor with Search, Filter and Pagination
+async function getCoursesByTutor(tutorId, query = {}) {
+  const {
+    search,
+    level,
+    examId,
+    page = 1,
+    limit = 10,
+  } = query;
 
-  return courses;
+  // Keep tutorId as a mandatory filter
+  const filter = {
+    tutorId,
+    ...buildFilter({ level, examId }, ["level", "examId"]),
+    ...buildSearchFilter(search, ["title"]),
+  };
+
+  // Build pagination values
+  const pagination = buildPagination(page, limit);
+
+  // Get total matching courses
+  const totalItems = await Course.countDocuments(filter);
+
+  // Get courses with pagination
+  const courses = await Course.find(filter)
+    .populate("tutorId", "fullName email")
+    .populate("examId")
+    .sort({ createdAt: -1 })
+    .skip(pagination.skip)
+    .limit(pagination.limit);
+
+  // Build pagination metadata
+  const paginationResult = buildPaginationResult(
+    totalItems,
+    pagination.page,
+    pagination.limit
+  );
+
+  return {
+    courses,
+    pagination: paginationResult,
+  };
+}
+// Add Paper to Course
+async function addPaperToCourse(courseId, tutorId, paperId) {
+  const course = await Course.findById(courseId);
+
+  if (!course) {
+    throw new AppError("Course not found", 404);
+  }
+
+  if (course.tutorId.toString() !== tutorId.toString()) {
+    throw new AppError("You are not allowed to manage this course", 403);
+  }
+
+  const paper = await Paper.findById(paperId);
+
+  if (!paper) {
+    throw new AppError("Paper not found", 404);
+  }
+
+  if (paper.tutorId.toString() !== tutorId.toString()) {
+    throw new AppError("You can only add your own papers", 403);
+  }
+
+  if (paper.examId.toString() !== course.examId.toString()) {
+    throw new AppError("Paper and course must belong to the same exam", 400);
+  }
+
+  const alreadyExists = course.paperIds.some(
+  (id) => id.toString() === paper._id.toString()
+);
+
+  if (alreadyExists) {
+    throw new AppError("Paper already added to this course", 409);
+  }
+
+  course.paperIds.push(paperId);
+
+  await course.save();
+
+  return course;
+}
+// Remove Paper from Course
+async function removePaperFromCourse(courseId, tutorId, paperId) {
+  const course = await Course.findById(courseId);
+
+  if (!course) {
+    throw new AppError("Course not found", 404);
+  }
+
+  if (course.tutorId.toString() !== tutorId.toString()) {
+    throw new AppError("You are not allowed to manage this course", 403);
+  }
+
+  const paperIndex = course.paperIds.findIndex(
+    (id) => id.toString() === paperId
+  );
+
+  if (paperIndex === -1) {
+    throw new AppError("Paper is not assigned to this course", 404);
+  }
+
+  course.paperIds.splice(paperIndex, 1);
+
+  await course.save();
+
+  return course;
 }
 
-module.exports = {createCourse,updateCourse, deleteCourse,getAllCourses, getCourseById, getCoursesByTutor};
+module.exports = {createCourse,updateCourse, deleteCourse,getAllCourses, getCourseById, getCoursesByTutor, addPaperToCourse,removePaperFromCourse};
   
   
  

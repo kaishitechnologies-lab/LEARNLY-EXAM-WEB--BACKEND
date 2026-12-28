@@ -39,14 +39,36 @@ async function deleteCourse(req, res) {
     message: result.message,
   });
 }
-
 // GET /api/courses
 async function getAllCourses(req, res) {
-  const courses = await courseService.getAllCourses();
+  const query = req.validated?.query || {};
+
+  const result = await courseService.getAllCourses(query);
 
   res.status(200).json({
     success: true,
-    data: { courses },
+    data: {
+      courses: result.courses,
+      pagination: result.pagination,
+    },
+  });
+}
+
+// GET /api/courses/tutor/:tutorId
+async function getCoursesByTutor(req, res) {
+  const query = req.validated?.query || {};
+
+  const result = await courseService.getCoursesByTutor(
+    req.params.tutorId,
+    query
+  );
+
+  res.status(200).json({
+    success: true,
+    data: {
+      courses: result.courses,
+      pagination: result.pagination,
+    },
   });
 }
 
@@ -60,19 +82,38 @@ async function getCourseById(req, res) {
   });
 }
 
-// GET /api/courses/tutor/:tutorId
-async function getCoursesByTutor(req, res) {
-  const courses = await courseService.getCoursesByTutor(
-    req.params.tutorId
+// POST /api/courses/:id/papers
+async function addPaperToCourse(req, res) {
+  const course = await courseService.addPaperToCourse(
+    req.params.id,
+    req.user.id,
+    req.body.paperId
   );
 
   res.status(200).json({
     success: true,
-    data: { courses },
+    message: "Paper added to course successfully",
+    data: { course },
   });
 }
 
-module.exports = {createCourse,updateCourse,deleteCourse,getAllCourses, getCourseById,getCoursesByTutor};
+// DELETE /api/courses/:id/papers/:paperId
+async function removePaperFromCourse(req, res) {
+  const course = await courseService.removePaperFromCourse(
+    req.params.id,
+    req.user.id,
+    req.params.paperId
+  );
+
+  res.status(200).json({
+    success: true,
+    message: "Paper removed from course successfully",
+    data: { course },
+  });
+}
+
+module.exports = {createCourse,updateCourse,deleteCourse,getAllCourses, getCourseById,getCoursesByTutor,addPaperToCourse,
+  removePaperFromCourse,};
   
   
  
