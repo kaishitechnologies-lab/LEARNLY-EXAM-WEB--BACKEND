@@ -25,6 +25,7 @@ router.get(
 // Public - Get courses by tutor
 router.get(
   "/tutor/:tutorId",
+  validate(courseQuerySchema, "query"),
   courseController.getCoursesByTutor
 );
 
