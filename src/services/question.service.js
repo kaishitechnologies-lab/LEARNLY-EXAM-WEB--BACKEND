@@ -50,7 +50,18 @@ async function getQuestionsByPaper(paperId, tutorId) {
     await findOwnPaper(paperId, tutorId);
 
     return Question.find({ paperId, tutorId }).sort({ _id: 1 });
-    // should add the student view (published papers only, answers hidden)
+}
+
+async function getQuestionForStudent(paperId) {
+    const paper = await Paper.findOne({ _id: paperId, status: "Published" });
+
+    if (!paper) {
+        throw new AppError("Paper not found", 404);
+    }
+
+    return Question.find({ paperId })
+        .select("-correctOptionId -explanation -example -tutorId")
+        .sort({ _id: 1 });
 }
 
 async function updateQuestion(questionId, tutorId, data) {
@@ -80,6 +91,7 @@ async function deleteQuestion(questionId, tutorId) {
 module.exports = {
     createQuestion,
     getQuestionsByPaper,
+    getQuestionForStudent,
     updateQuestion,
     deleteQuestion,
 };
