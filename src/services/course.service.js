@@ -3,6 +3,14 @@ const User = require("../models/User");
 const Exam = require("../models/Exam");
 const AppError = require("../utils/AppError");
 const Paper = require("../models/Paper");
+
+const {
+  buildSearchFilter,
+  buildFilter,
+  buildPagination,
+  buildPaginationResult,
+} = require("../utils/query.helper");
+
 // Validate Exam and Course Level
 async function validateExamAndLevel(examId, level) {
   const exam = await Exam.findById(examId);
@@ -81,14 +89,47 @@ async function deleteCourse(courseId, tutorId) {
   return { message: "Course deleted successfully" };
 }
 
-// Get All Courses
-async function getAllCourses() {
-  const courses = await Course.find()
+// Get All Courses with Search, Filter and Pagination
+async function getAllCourses(query = {}) {
+  const {
+    search,
+    level,
+    examId,
+    page = 1,
+    limit = 10,
+  } = query;
+
+  // Build filter conditions
+  const filter = {
+    ...buildFilter({ level, examId }, ["level", "examId"]),
+    ...buildSearchFilter(search, ["title"]),
+  };
+
+  // Build pagination values
+  const pagination = buildPagination(page, limit);
+
+  // Get total matching courses
+  const totalItems = await Course.countDocuments(filter);
+
+  // Get courses with pagination
+  const courses = await Course.find(filter)
     .populate("tutorId", "fullName email")
     .populate("examId")
-    .sort({ createdAt: -1 });
+    .sort({ createdAt: -1 })
+    .skip(pagination.skip)
+    .limit(pagination.limit);
 
-  return courses;
+  // Build pagination metadata
+  const paginationResult = buildPaginationResult(
+    totalItems,
+    pagination.page,
+    pagination.limit
+  );
+
+  return {
+    courses,
+    pagination: paginationResult,
+  };
 }
 
 // Get Course By ID
@@ -105,13 +146,48 @@ async function getCourseById(courseId) {
   return course;
 }
 
-// Get Courses By Tutor
-async function getCoursesByTutor(tutorId) {
-  const courses = await Course.find({ tutorId })
-    .populate("tutorId", "fullName email")
-    .sort({ createdAt: -1 });
+// Get Courses By Tutor with Search, Filter and Pagination
+async function getCoursesByTutor(tutorId, query = {}) {
+  const {
+    search,
+    level,
+    examId,
+    page = 1,
+    limit = 10,
+  } = query;
 
-  return courses;
+  // Keep tutorId as a mandatory filter
+  const filter = {
+    tutorId,
+    ...buildFilter({ level, examId }, ["level", "examId"]),
+    ...buildSearchFilter(search, ["title"]),
+  };
+
+  // Build pagination values
+  const pagination = buildPagination(page, limit);
+
+  // Get total matching courses
+  const totalItems = await Course.countDocuments(filter);
+
+  // Get courses with pagination
+  const courses = await Course.find(filter)
+    .populate("tutorId", "fullName email")
+    .populate("examId")
+    .sort({ createdAt: -1 })
+    .skip(pagination.skip)
+    .limit(pagination.limit);
+
+  // Build pagination metadata
+  const paginationResult = buildPaginationResult(
+    totalItems,
+    pagination.page,
+    pagination.limit
+  );
+
+  return {
+    courses,
+    pagination: paginationResult,
+  };
 }
 // Add Paper to Course
 async function addPaperToCourse(courseId, tutorId, paperId) {
