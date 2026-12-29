@@ -1,6 +1,7 @@
 const { z } = require("zod");
 const {
   PAPER_DIFFICULTIES,
+  PAPER_STATUSES,
   PAPER_TITLE_MAX,
   MIN_DURATION_MINS,
   MAX_DURATION_MINS,
@@ -90,6 +91,17 @@ const listPapersQuerySchema = z
   })
   .strict();
 
+// GET /api/papers/mine?examId=&level=&section=&difficulty=&status=&page=&limit=
+const listTutorPapersQuerySchema = listPapersQuerySchema
+  .extend({
+    status: z
+      .enum(PAPER_STATUSES, {
+        error: `Status must be one of: ${PAPER_STATUSES.join(", ")}`,
+      })
+      .optional(),
+  })
+  .strict();
+
 // Route param :id
 const paperIdParamSchema = z
   .object({
@@ -101,5 +113,6 @@ module.exports = {
   createPaperSchema,
   updatePaperSchema,
   listPapersQuerySchema,
+  listTutorPapersQuerySchema,
   paperIdParamSchema,
 };
