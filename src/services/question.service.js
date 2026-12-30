@@ -1,6 +1,8 @@
 const Question = require("../models/Question");
 const Paper = require("../models/Paper");
 const AppError = require("../utils/AppError");
+const { syncTotalQuestions } = require("./paper.service");
+const { STUDENT_HIDDEN_FIELDS } = require("../constants/question.constants");
 
 async function findOwnPaper(paperId, tutorId) {
     const paper = await Paper.findById(paperId);
@@ -14,12 +16,6 @@ async function findOwnPaper(paperId, tutorId) {
     }
 
     return paper;
-}
-
-async function updateTotalQuestions(paperId) {
-    const totalQuestions = await Question.countDocuments({ paperId });
-
-    await Paper.updateOne({ _id: paperId }, { totalQuestions });
 }
 
 async function findOwnQuestion(questionId, tutorId) {
@@ -41,7 +37,7 @@ async function createQuestion(paperId, tutorId, data) {
 
     const question = await Question.create({ ...data, paperId, tutorId });
 
-    await updateTotalQuestions(paperId);
+    await syncTotalQuestions(paperId);
 
     return question;
 }
@@ -50,7 +46,18 @@ async function getQuestionsByPaper(paperId, tutorId) {
     await findOwnPaper(paperId, tutorId);
 
     return Question.find({ paperId, tutorId }).sort({ _id: 1 });
-    // should add the student view (published papers only, answers hidden)
+}
+
+async function getQuestionsForStudent(paperId) {
+    const paper = await Paper.findOne({ _id: paperId, status: "Published" });
+
+    if (!paper) {
+        throw new AppError("Paper not found", 404);
+    }
+
+    return Question.find({ paperId })
+        .select(STUDENT_HIDDEN_FIELDS)
+        .sort({ _id: 1 });
 }
 
 async function updateQuestion(questionId, tutorId, data) {
@@ -74,12 +81,13 @@ async function deleteQuestion(questionId, tutorId) {
 
     await question.deleteOne();
 
-    await updateTotalQuestions(question.paperId);
+    await syncTotalQuestions(question.paperId);
 }
 
 module.exports = {
     createQuestion,
     getQuestionsByPaper,
+    getQuestionsForStudent,
     updateQuestion,
     deleteQuestion,
 };

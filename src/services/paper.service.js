@@ -40,6 +40,42 @@ async function getExamById(examId) {
     .findOne({ _id: new mongoose.Types.ObjectId(String(examId)) });
 }
 
+async function countCoursesUsingPaper(paperObjectId) {
+  if (mongoose.models.Course) {
+    return mongoose.models.Course.countDocuments({ paperIds: paperObjectId });
+  }
+  if (!mongoose.connection.db) {
+    throw new AppError("Database connection is not ready", 500);
+  }
+  return mongoose.connection.db
+    .collection("courses")
+    .countDocuments({ paperIds: paperObjectId });
+}
+
+// Returns the level and exam - N5,Voc
+function findCanonical(list, value) {
+  const target = String(value || "").trim().toLowerCase();
+  return (list || []).find((item) => String(item).trim().toLowerCase() === target);
+}
+
+// getOwner
+async function getOwnedPaper(paperId, tutorId) {
+  if (!mongoose.Types.ObjectId.isValid(paperId)) {
+    throw new AppError("Invalid paper ID", 400);
+  }
+
+  const paper = await Paper.findById(paperId);
+  if (!paper) {
+    throw new AppError("Paper not found", 404);
+  }
+
+  if (String(paper.tutorId) !== String(tutorId)) {
+    throw new AppError("You do not have permission to modify this paper", 403);
+  }
+
+  return paper;
+}
+
 async function countPaperQuestions(paperObjectId) {
   if (mongoose.models.Question) {
     return mongoose.models.Question.countDocuments({ paperId: paperObjectId });
@@ -156,7 +192,7 @@ async function validateExamLevelAndSection(examId, level, section) {
 
   const targetSection = String(section || "").trim().toLowerCase();
   const sectionExists =
-    Array.isArray(exam.sections) &&8
+    Array.isArray(exam.sections) &&
     exam.sections.some((item) => String(item).trim().toLowerCase() === targetSection);
 
   if (!sectionExists) {
@@ -193,9 +229,230 @@ async function syncTotalQuestions(paperId) {
   return count;
 }
 
+const UPDATABLE_FIELDS = [
+  "title",
+  "level",
+  "section",
+  "difficulty",
+  "durationMins",
+  "passMarkPercent",
+];
+
+/**
+ * @param {string} tutorId
+ * @param {object} data 
+ * @returns {Promise<import("mongoose").Document>}
+ */
+async function createPaper(tutorId, data) {
+  const exam = await validateExamLevelAndSection(data.examId, data.level, data.section);
+
+  return createPaperWithUniqueCode(
+    {
+      examId: data.examId,
+      tutorId,
+      title: data.title,
+      level: findCanonical(exam.levels, data.level) || data.level,
+      section: data.section,
+      difficulty: data.difficulty,
+      durationMins: data.durationMins,
+      passMarkPercent: data.passMarkPercent,
+      status: "Draft",
+      totalQuestions: 0,
+      ratingAvg: 0,
+    },
+    exam.name
+  );
+}
+
+/**
+
+ * @param {string} paperId
+ * @param {string} tutorId
+ * @param {object} data 
+ * @returns {Promise<import("mongoose").Document>}
+ */
+async function updatePaper(paperId, tutorId, data) {
+  const paper = await getOwnedPaper(paperId, tutorId);
+
+  const sameText = (a, b) =>
+    String(a || "").trim().toLowerCase() === String(b || "").trim().toLowerCase();
+
+  const levelChanged = data.level !== undefined && !sameText(data.level, paper.level);
+  const sectionChanged = data.section !== undefined && !sameText(data.section, paper.section);
+
+  const updates = {};
+  for (const field of UPDATABLE_FIELDS) {
+    if (data[field] !== undefined) updates[field] = data[field];
+  }
+
+  if (levelChanged || sectionChanged) {
+    const exam = await validateExamLevelAndSection(
+      paper.examId,
+      updates.level ?? paper.level,
+      updates.section ?? paper.section
+    );
+    if (updates.level !== undefined) {
+      updates.level = findCanonical(exam.levels, updates.level) || updates.level;
+    }
+  }
+
+  paper.set(updates);
+  await paper.save();
+  return paper;
+}
+
+/**
+ * @param {string} paperId
+ * @param {string} tutorId
+ * @returns {Promise<void>}
+ */
+async function deletePaper(paperId, tutorId) {
+  const paper = await getOwnedPaper(paperId, tutorId);
+
+  const questionCount = paper.totalQuestions > 0 ? paper.totalQuestions : await countPaperQuestions(paper._id);
+  if (questionCount > 0) {
+    throw new AppError("Cannot delete a paper that has questions. Remove its questions first.", 409);
+  }
+
+  const courseCount = await countCoursesUsingPaper(paper._id);
+  if (courseCount > 0) {
+    throw new AppError("Cannot delete a paper that is used in a course. Remove it from the course first.", 409);
+  }
+
+  await Paper.deleteOne({ _id: paper._id });
+}
+
+function buildPaperFilterQuery(filters = {}, baseQuery = {}) {
+  const query = {};
+  if (filters.examId) query.examId = filters.examId;
+  if (filters.level) query.level = String(filters.level).trim();
+  if (filters.section) query.section = String(filters.section).trim().toLowerCase();
+  if (filters.difficulty) query.difficulty = filters.difficulty;
+  if (filters.status) query.status = filters.status;
+  return { ...query, ...baseQuery };
+}
+
+async function listPapers(query, { page: rawPage, limit: rawLimit } = {}) {
+  const page = Math.max(Number(rawPage) || 1, 1);
+  const limit = Math.min(Math.max(Number(rawLimit) || 20, 1), 100);
+
+  const [papers, total] = await Promise.all([
+    Paper.find(query)
+      .sort({ updatedAt: -1 })
+      .skip((page - 1) * limit)
+      .limit(limit)
+      .lean(),
+    Paper.countDocuments(query),
+  ]);
+
+  return {
+    papers,
+    pagination: { page, limit, total, totalPages: Math.ceil(total / limit) },
+  };
+}
+
+/**
+ * @param {string} tutorId
+ * @param {object} [filters] 
+ * @returns {Promise<{ papers: object[], pagination: object }>}
+ */
+async function getTutorPapers(tutorId, filters = {}) {
+  const query = buildPaperFilterQuery(filters, { tutorId });
+  return listPapers(query, filters);
+}
+
+/**
+ * Publishes a paper- status-> Published
+ * Blocks publishing with zero questions
+ *
+ * @param {string} paperId
+ * @param {string} tutorId
+ * @returns {Promise<import("mongoose").Document>}
+ */
+async function publishPaper(paperId, tutorId) {
+  const paper = await getOwnedPaper(paperId, tutorId);
+
+  if (paper.status === "Published") {
+    return paper;
+  }
+
+  const questionCount =
+    paper.totalQuestions > 0 ? paper.totalQuestions : await countPaperQuestions(paper._id);
+  if (questionCount === 0) {
+    throw new AppError("Add at least one question before publishing", 400);
+  }
+
+  paper.status = "Published";
+  await paper.save();
+  return paper;
+}
+
+/**
+ * Unpublishes a paper owned by the tutor back to "Draft".
+ *
+ * @param {string} paperId
+ * @param {string} tutorId
+ * @returns {Promise<import("mongoose").Document>}
+ */
+async function unpublishPaper(paperId, tutorId) {
+  const paper = await getOwnedPaper(paperId, tutorId);
+
+  if (paper.status === "Draft") {
+    return paper;
+  }
+
+  paper.status = "Draft";
+  await paper.save();
+  return paper;
+}
+
+/**
+ * Lists published papers 
+ * @param {object} [filters] 
+ * @returns {Promise<{ papers: object[], pagination: object }>}
+ */
+async function getPublishedPapers(filters = {}) {
+  const query = buildPaperFilterQuery(filters, { status: "Published" });
+  return listPapers(query, filters);
+}
+
+/**
+ * Fetches papers 
+ * @param {string} paperId
+ * @param {object|null} [requester] 
+ * @returns {Promise<object>}
+ */
+async function getPaperById(paperId, requester = null) {
+  if (!mongoose.Types.ObjectId.isValid(paperId)) {
+    throw new AppError("Invalid paper ID", 400);
+  }
+
+  const paper = await Paper.findById(paperId).lean();
+  if (!paper) {
+    throw new AppError("Paper not found", 404);
+  }
+
+  if (paper.status !== "Published") {
+    const isOwner = requester?.id && String(requester.id) === String(paper.tutorId);
+    if (!isOwner) {
+      throw new AppError("Paper not found", 404);
+    }
+  }
+
+  return paper;
+}
+
 module.exports = {
   generatePaperCode,
   createPaperWithUniqueCode,
   validateExamLevelAndSection,
   syncTotalQuestions,
+  createPaper,
+  updatePaper,
+  deletePaper,
+  getTutorPapers,
+  publishPaper,
+  unpublishPaper,
+  getPublishedPapers,
+  getPaperById,
 };
