@@ -2,6 +2,13 @@ const mongoose = require('mongoose');
 const Exam = require('../models/Exam');
 const AppError = require('../utils/AppError');
 
+const {
+  buildSearchFilter,
+  buildFilter,
+  buildPagination,
+  buildPaginationResult,
+} = require('../utils/query.helper');
+
 const withRefs = (query) =>
   query.populate('countryId', 'name code flag').populate('categoryId', 'name slug');
 
@@ -14,23 +21,34 @@ const findExam = async (id) => {
 const getExams = async (req, res, next) => {
   try {
     const { countryId, categoryId, search } = req.query;
-    const filter = {};
 
-    if (countryId) {
-      if (!mongoose.isValidObjectId(countryId)) throw new AppError('Invalid countryId', 400);
-      filter.countryId = countryId;
-    }
-    if (categoryId) {
-      if (!mongoose.isValidObjectId(categoryId)) throw new AppError('Invalid categoryId', 400);
-      filter.categoryId = categoryId;
-    }
-    if (search) {
-      const escaped = String(search).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-      filter.name = new RegExp(escaped, 'i');
+    // Reject malformed ids before they reach the database
+    for (const [name, value] of Object.entries({ countryId, categoryId })) {
+      if (value && !mongoose.isValidObjectId(value)) {
+        throw new AppError(`Invalid ${name}`, 400);
+      }
     }
 
-    const exams = await withRefs(Exam.find(filter).sort({ name: 1 }));
-    res.json({ success: true, message: 'Exams retrieved', data: exams });
+    const filter = {
+      ...buildFilter({ countryId, categoryId }, ['countryId', 'categoryId']),
+      ...buildSearchFilter(search, ['name']),
+    };
+
+    const pagination = buildPagination(req.query.page, req.query.limit);
+
+    const [exams, total] = await Promise.all([
+      withRefs(
+        Exam.find(filter).sort({ name: 1 }).skip(pagination.skip).limit(pagination.limit)
+      ),
+      Exam.countDocuments(filter),
+    ]);
+
+    res.json({
+      success: true,
+      message: 'Exams retrieved',
+      data: exams,
+      pagination: buildPaginationResult(total, pagination.page, pagination.limit),
+    });
   } catch (err) {
     next(err);
   }
