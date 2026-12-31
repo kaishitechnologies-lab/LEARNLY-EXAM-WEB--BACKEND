@@ -13,6 +13,8 @@ const withRefs = (query) =>
   query.populate('countryId', 'name code flag').populate('categoryId', 'name slug');
 
 const findExam = async (id) => {
+  if (!mongoose.isValidObjectId(id)) throw new AppError('Invalid exam id', 400);
+
   const exam = await withRefs(Exam.findById(id));
   if (!exam) throw new AppError('Exam not found', 404);
   return exam;
