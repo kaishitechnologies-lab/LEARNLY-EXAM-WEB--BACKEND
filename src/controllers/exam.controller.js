@@ -12,10 +12,12 @@ const {
 const withRefs = (query) =>
   query.populate('countryId', 'name code flag').populate('categoryId', 'name slug');
 
-const findExam = async (id) => {
+// Pass `fields` to fetch only those fields, without populating refs
+const findExam = async (id, fields) => {
   if (!mongoose.isValidObjectId(id)) throw new AppError('Invalid exam id', 400);
 
-  const exam = await withRefs(Exam.findById(id));
+  const query = Exam.findById(id);
+  const exam = await (fields ? query.select(fields) : withRefs(query));
   if (!exam) throw new AppError('Exam not found', 404);
   return exam;
 };
@@ -67,7 +69,7 @@ const getExamById = async (req, res, next) => {
 
 const getExamLevels = async (req, res, next) => {
   try {
-    const exam = await findExam(req.params.id);
+    const exam = await findExam(req.params.id, 'name levels');
     res.json({
       success: true,
       message: 'Exam levels retrieved',
@@ -80,7 +82,7 @@ const getExamLevels = async (req, res, next) => {
 
 const getExamSections = async (req, res, next) => {
   try {
-    const exam = await findExam(req.params.id);
+    const exam = await findExam(req.params.id, 'name sections');
     res.json({
       success: true,
       message: 'Exam sections retrieved',
