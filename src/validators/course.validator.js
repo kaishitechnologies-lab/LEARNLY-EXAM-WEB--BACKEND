@@ -28,6 +28,10 @@ const updateCourseSchema = z
 const courseIdSchema = z.object({
   id: objectIdSchema,
 });
+// Tutor ID parameter
+const tutorIdSchema = z.object({
+  tutorId: objectIdSchema,
+});
 // Add Paper to Course
 const addPaperToCourseSchema = z.object({
   paperId: objectIdSchema,
@@ -50,6 +54,7 @@ module.exports = {
   createCourseSchema,
   updateCourseSchema,
   courseIdSchema,
+  tutorIdSchema,
   courseQuerySchema,
   addPaperToCourseSchema,
   removePaperFromCourseSchema,

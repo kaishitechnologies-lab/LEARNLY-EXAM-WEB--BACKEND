@@ -8,6 +8,7 @@ const {
   createCourseSchema,
   updateCourseSchema,
   courseIdSchema,
+  tutorIdSchema,
   courseQuerySchema,
   addPaperToCourseSchema,
   removePaperFromCourseSchema,
@@ -25,6 +26,7 @@ router.get(
 // Public - Get courses by tutor
 router.get(
   "/tutor/:tutorId",
+  validate(tutorIdSchema, "params"),
   validate(courseQuerySchema, "query"),
   courseController.getCoursesByTutor
 );
